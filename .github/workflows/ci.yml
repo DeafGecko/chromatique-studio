@@ -5,8 +5,16 @@ on:
   push:
   pull_request:
   schedule:
-    # Every 15 minutes, offset per project.
-    - cron: '10,25,40,55 * * * *'
+    # Every two hours (UTC), offset per project.
+    - cron: '10 */2 * * *'
+
+permissions:
+  contents: read
+
+# One run at a time per branch and trigger. Only outdated pull request runs are cancelled.
+concurrency:
+  group: ci-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   test:

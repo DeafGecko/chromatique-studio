@@ -1,0 +1,39 @@
+# Full regression, once a night. ci.yml runs the quick checks every two hours and on every change.
+name: Nightly regression
+
+on:
+  workflow_dispatch:
+  schedule:
+    # 08:40 UTC: 2:40 AM Central in winter, 3:40 AM in summer.
+    - cron: '40 8 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-${{ github.ref }}
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Production build
+        run: npm run build
+
+      - name: Install test browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Browser and accessibility tests
+        run: npm run test:e2e
